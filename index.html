@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>10년 당뇨병 발생 위험도 체크</title>
+    <style>
+        :root { --main-bg: #f8fafc; --card-bg: #ffffff; --primary: #7895cb; --secondary: #a0c49d; --text: #444; }
+        body { font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background-color: var(--main-bg); color: var(--text); padding: 20px; line-height: 1.6; }
+        .container { max-width: 480px; margin: 0 auto; background: var(--card-bg); padding: 30px; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        h2 { text-align: center; color: var(--primary); margin-bottom: 30px; font-weight: 700; letter-spacing: -1px; }
+        .question { margin-bottom: 25px; background: #fdfdfd; padding: 15px; border-radius: 15px; border: 1px solid #f0f0f0; }
+        .question p { margin-top: 0; font-weight: bold; font-size: 1.05rem; }
+        label { display: block; margin: 10px 0; cursor: pointer; padding: 10px; border-radius: 10px; transition: background 0.2s; }
+        label:hover { background: #f0f7ff; }
+        input[type="radio"] { margin-right: 10px; accent-color: var(--primary); }
+        button { width: 100%; padding: 18px; background: var(--primary); color: white; border: none; border-radius: 15px; font-size: 1.1rem; font-weight: bold; cursor: pointer; margin-top: 10px; transition: transform 0.2s; }
+        button:active { transform: scale(0.98); }
+        #result { margin-top: 25px; padding: 20px; display: none; border-radius: 15px; text-align: center; border: 2px dashed var(--primary); }
+        .desc { font-size: 0.85rem; color: #888; margin-top: 4px; display: block; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🩺 당뇨병 발생 위험도 체크</h2>
+    
+    <div class="question">
+        <p>0. 성별</p>
+        <label><input type="radio" name="gender" value="M" checked> 남성</label>
+        <label><input type="radio" name="gender" value="F"> 여성</label>
+    </div>
+
+    <div class="question">
+        <p>1. 연령대</p>
+        <div id="age-options"></div>
+    </div>
+
+    <div class="question">
+        <p>2. 거주 지역</p>
+        <label><input type="radio" name="q2" value="rural"> 농촌</label>
+        <label><input type="radio" name="q2" value="urban"> 도시</label>
+    </div>
+
+    <div class="question">
+        <p>3. 흡연력</p>
+        <label><input type="radio" name="q3" value="none"> 없음</label>
+        <label><input type="radio" name="q3" value="past"> 과거 흡연</label>
+        <label><input type="radio" name="q3" value="current"> 현재 흡연</label>
+    </div>
+
+    <div class="question">
+        <p>4. 고혈압 여부</p>
+        <label><input type="radio" name="q4" value="normal"> 정상 혈압<span class="desc">(120/80 mmHg 미만)</span></label>
+        <label><input type="radio" name="q4" value="pre"> 고혈압 전단계<span class="desc">(120-139 / 80-89 mmHg)</span></label>
+        <label><input type="radio" name="q4" value="high"> 고혈압<span class="desc">(140/90 mmHg 이상 또는 약 복용)</span></label>
+    </div>
+
+    <div class="question">
+        <p>5. 당뇨병 가족력</p>
+        <label><input type="radio" name="q5" value="no"> 없음</label>
+        <label><input type="radio" name="q5" value="yes"> 있음 <span class="desc">(부모, 형제, 자녀 중 당뇨병 이환)</span></label>
+    </div>
+
+    <div class="question">
+        <p>6. 허리둘레</p>
+        <label><input type="radio" name="q6" value="normal"> 남 < 90cm / 여 < 85cm</label>
+        <label><input type="radio" name="q6" value="big"> 남 ≥ 90cm / 여 ≥ 85cm</label>
+    </div>
+
+    <button onclick="calculateRisk()">나의 위험도 확인하기</button>
+
+    <div id="result"></div>
+</div>
+
+<script>
+//  지침 데이터 기반 점수 테이블
+const data = {
+    age: {
+        '40-44': {M:0, F:0}, '45-49': {M:4, F:5}, '50-54': {M:7, F:10},
+        '55-59': {M:12, F:8}, '60-64': {M:17, F:18}, '65-69': {M:25, F:20}
+    },
+    area: { rural: {M:0, F:0}, urban: {M:17, F:19} },
+    smoke: { none: {M:0, F:0}, past: {M:8, F:9}, current: {M:14, F:13} },
+    bp: { normal: {M:0, F:0}, pre: {M:11, F:10}, high: {M:20, F:19} },
+    family: { no: {M:0, F:0}, yes: {M:12, F:15} },
+    waist: { normal: {M:0, F:0}, big: {M:12, F:14} }
+};
+
+function initAge() {
+    const div = document.getElementById('age-options');
+    Object.keys(data.age).forEach(range => {
+        div.innerHTML += `<label><input type="radio" name="q1" value="${range}"> ${range}세</label>`;
+    });
+}
+initAge();
+
+function calculateRisk() {
+    const gender = document.querySelector('input[name="gender"]:checked').value;
+    const q1 = document.querySelector('input[name="q1"]:checked')?.value;
+    const q2 = document.querySelector('input[name="q2"]:checked')?.value;
+    const q3 = document.querySelector('input[name="q3"]:checked')?.value;
+    const q4 = document.querySelector('input[name="q4"]:checked')?.value;
+    const q5 = document.querySelector('input[name="q5"]:checked')?.value;
+    const q6 = document.querySelector('input[name="q6"]:checked')?.value;
+
+    if(!q1 || !q2 || !q3 || !q4 || !q5 || !q6) { alert("모든 항목에 체크해주세요."); return; }
+
+    let score = data.age[q1][gender] + data.area[q2][gender] + data.smoke[q3][gender] + 
+                data.bp[q4][gender] + data.family[q5][gender] + data.waist[q6][gender];
+
+    //  점수합계에 따른 향후 10년간 당뇨병 발생 확률 매칭
+    let prob = "";
+    if(gender === 'M') {
+        if(score <= 24) prob = "8.9%"; else if(score <= 29) prob = "20.6%";
+        else if(score <= 34) prob = "24.3%"; else if(score <= 39) prob = "23.4%";
+        else if(score <= 44) prob = "34.8%"; else if(score <= 49) prob = "28.8%";
+        else prob = "34.9%";
+    } else {
+        if(score <= 24) prob = "10.8%"; else if(score <= 29) prob = "24.1%";
+        else if(score <= 34) prob = "21.5%"; else if(score <= 39) prob = "27.4%";
+        else if(score <= 44) prob = "26.9%"; else if(score <= 49) prob = "28.6%";
+        else prob = "38.3%";
+    }
+
+    const resDiv = document.getElementById('result');
+    resDiv.style.display = 'block';
+    resDiv.style.backgroundColor = score >= 40 ? '#fff5f5' : '#f0f9ff';
+    resDiv.innerHTML = `<h3>검사 결과: ${score}점</h3><p>향후 10년 이내 당뇨병이 발생할 위험도는 <strong>${prob}</strong>입니다.</p><p style="font-size:0.8rem; color:#666;">(출처: 2023 당뇨병 진료지침)</p>`;
+}
+</script>
+</body>
+</html>
